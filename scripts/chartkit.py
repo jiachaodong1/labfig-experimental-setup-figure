@@ -505,6 +505,15 @@ def build_chart_figure(ir: dict, base_dir: str = ".") -> tuple:
         x = margin + c * (panel_w + 6.0)
         yy = y + r * (panel_h + 5.0)
         try:
+            src = p.get("source") or {}
+            desc = " | ".join(x for x in [
+                str(src.get("file", "")), str(src.get("locator", "")),
+                ('"%s"' % str(src.get("quote", ""))[:180]) if src.get("quote") else "",
+                ("confidence=%s" % src["confidence"]) if src.get("confidence") else "",
+                ("data_file=%s" % p["data_file"]) if p.get("data_file") else "",
+            ] if x) or "no source recorded"
+            svg.group(f"panel-{i+1}", label=f"Panel {i+1}",
+                      title=str(p.get("y_title") or p.get("title") or ""), desc=desc)
             data = load_chart_data(p, base_dir)
             pr = PanelResult()
             label = p.get("label") or (f"({chr(ord('a') + i)})" if len(panels) > 1 else None)
@@ -512,12 +521,14 @@ def build_chart_figure(ir: dict, base_dir: str = ".") -> tuple:
                        panel_label=label, show_legend=p.get("show_legend", True))
             res.geometry.setdefault("panels", []).append(pr.geometry)
             res.geometry.setdefault("data_sources", []).append(data.get("source"))
+            svg.end()
         except Exception as exc:
             res.issue("CHART_DATA_ERROR", f"panel {i+1}: {exc}", "error")
             svg.rect(x, yy, panel_w, panel_h, fill="#fff5f5", stroke="#c62828",
                      sw=0.4, dash="2,1")
             svg.text(x + panel_w / 2, yy + panel_h / 2, f"panel {i+1}: data unavailable",
                      size_pt=7, anchor="middle", fill="#c62828")
+            svg.end()
     if note:
         _draw_source_note(svg, ir, margin, y + rows * panel_h + (rows - 1) * 5.0 + 2.0,
                           content_w, res)
